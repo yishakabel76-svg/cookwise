@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CookWise keeps your recipes and ranks them by what you can cook with the ingredients you already have.">
+  <title>CookWise — Cook what you have</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12h16a8 8 0 0 1-16 0Z"/>
+            <path d="M9 8c0-1.5 1-1.5 1-3M13.5 8c0-1.5 1-1.5 1-3"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <p class="brand-name">CookWise</p>
+          <p class="brand-tagline">Cook what you have.</p>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Main views">
+        <button class="tab" id="tab-recipes" type="button" role="tab" aria-selected="true"
+                aria-controls="view-recipes" data-view="recipes" tabindex="0">My Recipes</button>
+        <button class="tab" id="tab-match" type="button" role="tab" aria-selected="false"
+                aria-controls="view-match" data-view="match" tabindex="-1">Match</button>
+      </nav>
+
+      <div class="ai-pill" id="ai-pill" data-state="loading" role="status"
+           title="Checking whether AI features are configured on the server.">
+        <span class="ai-pill-text">Checking AI…</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page" tabindex="-1">
+    <noscript>
+      <p class="message is-error">CookWise needs JavaScript enabled in your browser to run.</p>
+    </noscript>
+
+    <!-- ============================== My Recipes ============================== -->
+    <section id="view-recipes" class="view" role="tabpanel" aria-labelledby="tab-recipes">
+      <div class="view-head">
+        <div>
+          <h1>My Recipes</h1>
+          <p class="subtitle" id="recipes-count">Loading recipes…</p>
+        </div>
+        <div class="toolbar">
+          <div class="search-field">
+            <label class="sr-only" for="recipe-search">Search recipes by title</label>
+            <input id="recipe-search" type="search" placeholder="Search by title…" autocomplete="off">
+          </div>
+          <button class="btn btn-secondary" id="btn-import" type="button">Import from text</button>
+          <button class="btn btn-primary" id="btn-add" type="button">+ Add recipe</button>
+        </div>
+      </div>
+      <p class="inline-note" id="import-off-hint" hidden>
+        AI is off, so importing from text is unavailable. Set <code>COOKWISE_AI_KEY</code> in
+        <code>.env</code> or the environment and restart the server to enable it.
+      </p>
+
+      <div class="recipes-layout">
+        <div class="panel table-panel">
+          <div class="table-scroll">
+            <table class="recipe-table" id="recipe-table" aria-label="Saved recipes">
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Title</th>
+                  <th scope="col" class="num">Prep</th>
+                  <th scope="col" class="num">Serves</th>
+                  <th scope="col" class="num">Ingredients</th>
+                  <th scope="col" class="num">Steps</th>
+                </tr>
+              </thead>
+              <tbody id="recipe-tbody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="recipes-empty" hidden>
+            <p class="empty-title" id="recipes-empty-title">No recipes yet</p>
+            <p class="empty-text" id="recipes-empty-text">Add your first recipe to get started.</p>
+          </div>
+        </div>
+
+        <aside class="panel detail-panel" id="recipe-detail" aria-label="Recipe details" aria-live="polite">
+          <div class="detail-empty">
+            <p class="empty-title">Select a recipe</p>
+            <p class="empty-text">Choose a recipe from the list to see its ingredients and steps.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================= Match ================================= -->
+    <section id="view-match" class="view" role="tabpanel" aria-labelledby="tab-match" hidden>
+      <div class="view-head">
+        <div>
+          <h1>Match</h1>
+          <p class="subtitle">Tell CookWise what you have on hand and see what you can cook right now.</p>
+        </div>
+      </div>
+
+      <form class="match-form panel" id="match-form" novalidate>
+        <div class="field">
+          <label for="pantry-input">Available ingredients, comma separated</label>
+          <input id="pantry-input" name="ingredients" type="text" autocomplete="off"
+                 placeholder="e.g. eggs, tomatoes, onions" aria-describedby="pantry-hint">
+          <p class="hint" id="pantry-hint">Separate ingredients with commas. Plurals and capitals are handled for you.</p>
+        </div>
+        <button class="btn btn-primary btn-match" id="match-submit" type="submit">Match</button>
+      </form>
+
+      <p class="inline-note" id="match-ai-note" hidden>
+        AI is off, so swap suggestions are unavailable. Set <code>COOKWISE_AI_KEY</code> in
+        <code>.env</code> or the environment and restart the server to enable them.
+      </p>
+
+      <div id="match-message" class="message-slot" aria-live="polite"></div>
+      <ol id="match-results" class="results" aria-live="polite" aria-label="Ranked recipe matches"></ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>CookWise runs locally on this computer using your <code>recipes.csv</code> file. AI features are optional and advisory.</p>
+  </footer>
+
+  <!-- ============================ Add / Edit recipe ============================ -->
+  <dialog class="dialog" id="recipe-dialog" aria-labelledby="recipe-dialog-title">
+    <form id="recipe-form" novalidate>
+      <div class="dialog-head">
+        <div>
+          <h2 id="recipe-dialog-title">Add recipe</h2>
+          <p class="dialog-subtitle" id="recipe-dialog-subtitle">Saved to recipes.csv when you click Save.</p>
+        </div>
+        <button class="icon-btn" id="recipe-close" type="button" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <p class="notice" id="recipe-notice" hidden></p>
+        <p class="form-error" id="recipe-form-error" role="alert" hidden></p>
+
+        <div class="field" data-field="title">
+          <label for="recipe-title">Title</label>
+          <input id="recipe-title" name="title" type="text" autocomplete="off"
+                 placeholder="e.g. Lemon Garlic Pasta" aria-describedby="error-title">
+          <p class="field-error" id="error-title" data-error-for="title"></p>
+        </div>
+
+        <div class="field" data-field="ingredients">
+          <label for="recipe-ingredients">Ingredients</label>
+          <p class="hint" id="hint-ingredients">One ingredient per line.</p>
+          <textarea id="recipe-ingredients" name="ingredients" rows="5"
+                    placeholder="200 g spaghetti&#10;2 cloves garlic&#10;1 lemon"
+                    aria-describedby="hint-ingredients error-ingredients"></textarea>
+          <p class="field-error" id="error-ingredients" data-error-for="ingredients"></p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field" data-field="preparationTime">
+            <label for="recipe-prep">Preparation time (minutes)</label>
+            <input id="recipe-prep" name="preparationTime" type="number" min="1" step="1"
+                   inputmode="numeric" placeholder="e.g. 20" aria-describedby="error-preparationTime">
+            <p class="field-error" id="error-preparationTime" data-error-for="preparationTime"></p>
+          </div>
+          <div class="field" data-field="servings">
+            <label for="recipe-servings">Servings</label>
+            <input id="recipe-servings" name="servings" type="number" min="1" step="1"
+                   inputmode="numeric" placeholder="e.g. 2" aria-describedby="error-servings">
+            <p class="field-error" id="error-servings" data-error-for="servings"></p>
+          </div>
+        </div>
+
+        <div class="field" data-field="steps">
+          <label for="recipe-steps">Steps</label>
+          <p class="hint" id="hint-steps">One step per line, in order.</p>
+          <textarea id="recipe-steps" name="steps" rows="5"
+                    placeholder="Boil the pasta until al dente.&#10;Sauté the garlic in olive oil."
+                    aria-describedby="hint-steps error-steps"></textarea>
+          <p class="field-error" id="error-steps" data-error-for="steps"></p>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-secondary" id="recipe-cancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="recipe-save" type="submit">Save recipe</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============================== Import from text ============================== -->
+  <dialog class="dialog wide" id="import-dialog" aria-labelledby="import-dialog-title">
+    <form id="import-form" novalidate>
+      <div class="dialog-head">
+        <div>
+          <h2 id="import-dialog-title">Import from text</h2>
+          <p class="dialog-subtitle">Paste a recipe from a message, website, or notes. AI extracts the fields for you to review before saving.</p>
+        </div>
+        <button class="icon-btn" id="import-close" type="button" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <p class="notice" id="import-ai-off" hidden>
+          AI is not configured on the server. Set <code>COOKWISE_AI_KEY</code> in <code>.env</code> or the
+          environment and restart CookWise to use import.
+        </p>
+        <p class="form-error" id="import-error" role="alert" hidden></p>
+        <div class="field" data-field="import-text">
+          <label for="import-text">Recipe text</label>
+          <p class="hint" id="hint-import">Ingredients and steps should be present. Times and servings are left blank if the text does not state them.</p>
+          <textarea id="import-text" name="text" rows="11" maxlength="20000"
+                    placeholder="Paste the full recipe here, e.g.&#10;&#10;Garlic Butter Pasta&#10;Serves 2, 15 minutes&#10;200 g pasta&#10;2 tbsp butter&#10;2 cloves garlic&#10;1. Boil the pasta.&#10;2. Melt butter and cook garlic, then toss together."
+                    aria-describedby="hint-import import-counter import-error"></textarea>
+          <p class="hint counter" id="import-counter">0 / 20,000 characters</p>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-secondary" id="import-cancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="import-submit" type="submit">Extract recipe</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
