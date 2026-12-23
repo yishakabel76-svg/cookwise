@@ -5,8 +5,15 @@ build/
 target/
 *.class
 *.jar
+!lib/gson-*.jar
 *.war
 *.ear
+
+# Smoke test build output
+out-tests/
+
+# Local secrets (commit .env.example instead)
+.env
 
 # Local recipe data created at runtime
 recipes.csv
